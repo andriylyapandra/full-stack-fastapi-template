@@ -1,4 +1,4 @@
-import { Briefcase, Home, Users } from "lucide-react"
+import { Activity, Briefcase, Home, Users } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -20,12 +20,21 @@ const baseItems: Item[] = [
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
 
-  const items =
+  const hasMetricsAccess =
+    currentUser?.role === "admin" || currentUser?.role === "manager"
+  const roleItems =
     currentUser?.role === "admin"
-      ? [...baseItems, { icon: Users, title: "Admin", path: "/admin" }]
+      ? [{ icon: Users, title: "Admin", path: "/admin" }]
       : currentUser?.role === "manager"
-        ? [...baseItems, { icon: Users, title: "Users", path: "/users" }]
-        : baseItems
+        ? [{ icon: Users, title: "Users", path: "/users" }]
+        : []
+  const items = [
+    ...baseItems,
+    ...(hasMetricsAccess
+      ? [{ icon: Activity, title: "Metrics", path: "/metrics" }]
+      : []),
+    ...roleItems,
+  ]
 
   return (
     <Sidebar collapsible="icon">
