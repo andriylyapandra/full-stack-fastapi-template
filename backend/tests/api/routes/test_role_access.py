@@ -106,6 +106,38 @@ def test_admin_can_change_user_role_and_existing_access_updates(
     assert client.get(metrics_url, headers=member_headers).status_code == 200
 
 
+def test_admin_can_deactivate_and_reactivate_user_with_existing_session(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    db: Session,
+) -> None:
+    member, password = create_user_with_role(db, UserRole.MEMBER)
+    member_headers = user_authentication_headers(
+        client=client, email=member.email, password=password
+    )
+    profile_url = f"{settings.API_V1_STR}/users/me"
+
+    assert client.get(profile_url, headers=member_headers).status_code == 200
+
+    deactivate = client.patch(
+        f"{settings.API_V1_STR}/users/{member.id}",
+        headers=superuser_token_headers,
+        json={"is_active": False},
+    )
+    assert deactivate.status_code == 200
+    assert deactivate.json()["is_active"] is False
+    assert client.get(profile_url, headers=member_headers).status_code == 400
+
+    reactivate = client.patch(
+        f"{settings.API_V1_STR}/users/{member.id}",
+        headers=superuser_token_headers,
+        json={"is_active": True},
+    )
+    assert reactivate.status_code == 200
+    assert reactivate.json()["is_active"] is True
+    assert client.get(profile_url, headers=member_headers).status_code == 200
+
+
 def test_metrics_are_available_to_manager_but_not_member(
     client: TestClient, db: Session
 ) -> None:
