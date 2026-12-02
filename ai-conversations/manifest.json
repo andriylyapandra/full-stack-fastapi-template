@@ -1,14 +1,14 @@
 {
   "title": "Available raw AI conversation messages (incomplete export)",
-  "generatedAtUtc": "2026-12-02 23:01:53 UTC",
-  "format": "JSON Lines; each record preserves a source userMessage, agentMessage, collabAgentToolCall, or subAgentActivity item verbatim under item, with source thread/turn metadata.",
-  "recordCount": 267,
+  "generatedAtUtc": "2026-12-02 23:07:24 UTC",
+  "format": "JSON Lines with verbatim retrievable userMessage, agentMessage, collabAgentToolCall and subAgentActivity source items and thread/turn metadata.",
+  "recordCount": 274,
   "sourceThreadCount": 16,
   "rootThreads": [
     {
       "threadId": "01a23666-52b3-7402-9431-e9be22afef67",
       "title": "Продовжити аналіз шаблону",
-      "records": 198
+      "records": 205
     },
     {
       "threadId": "01a236d3-aee2-73a2-9580-812c545f06f9",
@@ -88,7 +88,7 @@
       "availableRawRecords": 1
     }
   ],
-  "coverage": "Paginated all turns and item pages for six task-related Codex conversations and all ten linked delegated-agent threads. Includes all retrievable original user/assistant message items and parent-child activity records; no message exceeded the configured 20,000-character cap. Rechecked all ten agent threads with includeOutputs=true: each had zero userMessage items and one final agentMessage.",
-  "completeness": "INCOMPLETE: original delegated prompts are absent from all ten agent-thread responses; the parent history exposes IDs/paths and wait events but no prompt payloads. This does not satisfy README_uk.md 5.1.3 or 5.2–5.3.",
-  "secretScan": "Scanned included items for JWT/API-key/PEM/credential-assignment patterns; no matches and no redactions. The unavailable prompts could not be scanned."
+  "coverage": "Paginated all turns and item pages for six task-related Codex conversations and ten linked delegated-agent threads. All retrievable user/assistant messages and parent-child activity records are included. Each agent thread was checked with outputs enabled and returned zero userMessage items and one final agentMessage.",
+  "completeness": "INCOMPLETE: original delegated-agent prompts are not present in any of the ten agent-thread responses or parent activity payloads. This does not satisfy README_uk.md 5.1.3 or 5.2–5.3.",
+  "secretScan": "Scanned included source items for common JWT/API-key/PEM/credential-assignment patterns; no matches. Missing original prompts could not be scanned."
 }
