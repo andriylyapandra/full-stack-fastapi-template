@@ -1,8 +1,12 @@
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import update
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app import crud
 from app.api.routes.users import _ensure_another_active_admin
@@ -159,6 +163,78 @@ def test_admin_can_deactivate_and_reactivate_user_with_existing_session(
     assert reactivate.status_code == 200
     assert reactivate.json()["is_active"] is True
     assert client.get(profile_url, headers=member_headers).status_code == 200
+
+
+def test_admin_rejects_invalid_role_and_status_updates(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    member, _ = create_user_with_role(db, UserRole.MEMBER)
+
+    for payload in (
+        {"role": "unknown"},
+        {"role": None},
+        {"is_active": None},
+    ):
+        response = client.patch(
+            f"{settings.API_V1_STR}/users/{member.id}",
+            headers=superuser_token_headers,
+            json=payload,
+        )
+        assert response.status_code == 422
+
+    db.refresh(member)
+    assert member.role == UserRole.MEMBER
+    assert member.is_active is True
+
+
+def test_concurrent_admin_deactivation_keeps_one_active_admin(
+    client: TestClient, db: Session
+) -> None:
+    bootstrap_admin = crud.get_user_by_email(session=db, email=settings.FIRST_SUPERUSER)
+    assert bootstrap_admin
+    db.exec(update(User).where(User.id == bootstrap_admin.id).values(is_active=False))
+    db.commit()
+
+    admin_a, password_a = create_user_with_role(db, UserRole.ADMIN)
+    admin_b, password_b = create_user_with_role(db, UserRole.ADMIN)
+    headers_a = user_authentication_headers(
+        client=client, email=admin_a.email, password=password_a
+    )
+    headers_b = user_authentication_headers(
+        client=client, email=admin_b.email, password=password_b
+    )
+    barrier = Barrier(2)
+
+    def deactivate(headers: dict[str, str], target_id: uuid.UUID):
+        barrier.wait(timeout=10)
+        return client.patch(
+            f"{settings.API_V1_STR}/users/{target_id}",
+            headers=headers,
+            json={"is_active": False},
+        )
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            response_a = executor.submit(deactivate, headers_a, admin_b.id)
+            response_b = executor.submit(deactivate, headers_b, admin_a.id)
+            statuses = sorted(
+                (
+                    response_a.result(timeout=20).status_code,
+                    response_b.result(timeout=20).status_code,
+                )
+            )
+
+        assert statuses in ([200, 400], [200, 409])
+        db.expire_all()
+        active_admins = db.exec(
+            select(User).where(User.role == UserRole.ADMIN, User.is_active.is_(True))
+        ).all()
+        assert len(active_admins) == 1
+    finally:
+        db.exec(
+            update(User).where(User.id == bootstrap_admin.id).values(is_active=True)
+        )
+        db.commit()
 
 
 def test_metrics_are_available_to_manager_but_not_member(
