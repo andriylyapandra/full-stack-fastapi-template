@@ -23,7 +23,9 @@ export function AppSidebar() {
   const items =
     currentUser?.role === "admin"
       ? [...baseItems, { icon: Users, title: "Admin", path: "/admin" }]
-      : baseItems
+      : currentUser?.role === "manager"
+        ? [...baseItems, { icon: Users, title: "Users", path: "/users" }]
+        : baseItems
 
   return (
     <Sidebar collapsible="icon">

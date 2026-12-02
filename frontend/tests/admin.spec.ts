@@ -206,6 +206,10 @@ test.describe("Admin page access control", () => {
 
     await expect(page.getByRole("heading", { name: "Users" })).not.toBeVisible()
     await expect(page).not.toHaveURL(/\/admin/)
+
+    await page.goto("/users")
+    await expect(page.getByRole("heading", { name: "Users" })).not.toBeVisible()
+    await expect(page).not.toHaveURL(/\/users/)
   })
 
   test("Manager cannot access the Admin page by direct URL", async ({
@@ -222,6 +226,23 @@ test.describe("Admin page access control", () => {
 
     await expect(page.getByRole("heading", { name: "Users" })).not.toBeVisible()
     await expect(page).not.toHaveURL(/\/admin/)
+
+    await expect(page.getByRole("link", { name: "Users" })).toBeVisible()
+    await page.goto("/users")
+    await expect(page.getByRole("heading", { name: "Users" })).toBeVisible()
+    await expect(page.getByRole("columnheader")).toHaveText([
+      "Name",
+      "Email",
+      "Role",
+      "Status",
+    ])
+    await expect(
+      page.getByRole("row").filter({ hasText: email }),
+    ).toContainText("Manager")
+    await expect(page.getByRole("button", { name: "Add User" })).toHaveCount(0)
+    await expect(
+      page.getByRole("columnheader", { name: "Actions" }),
+    ).toHaveCount(0)
   })
 
   test("Inactive user is sent to login on direct navigation", async ({
@@ -246,6 +267,8 @@ test.describe("Admin page access control", () => {
 
     await page.goto("/admin")
 
+    await expect(page.getByRole("heading", { name: "Users" })).toBeVisible()
+    await page.goto("/users")
     await expect(page.getByRole("heading", { name: "Users" })).toBeVisible()
   })
 })

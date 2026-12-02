@@ -40,13 +40,22 @@ export const columns: ColumnDef<DataTableFeatures, UserTableData>[] = [
     ),
   },
   {
-    accessorKey: "is_superuser",
+    accessorKey: "role",
     header: "Role",
-    cell: ({ row }) => (
-      <Badge variant={row.original.is_superuser ? "default" : "secondary"}>
-        {row.original.is_superuser ? "Superuser" : "User"}
-      </Badge>
-    ),
+    cell: ({ row }) => {
+      const role = row.original.role
+      const roleLabels = {
+        admin: "Admin",
+        manager: "Manager",
+        member: "Member",
+      }
+
+      return (
+        <Badge variant={role === "admin" ? "default" : "secondary"}>
+          {role ? roleLabels[role] : "Unknown"}
+        </Badge>
+      )
+    },
   },
   {
     accessorKey: "is_active",

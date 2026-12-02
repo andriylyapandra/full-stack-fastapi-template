@@ -113,6 +113,43 @@ export type ItemsPublic = {
 };
 
 /**
+ * ManagerUserPublic
+ */
+export type ManagerUserPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Full Name
+     */
+    full_name: string | null;
+    /**
+     * Email
+     */
+    email: string;
+    role: UserRole;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+};
+
+/**
+ * ManagerUsersPublic
+ */
+export type ManagerUsersPublic = {
+    /**
+     * Data
+     */
+    data: Array<ManagerUserPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -120,6 +157,20 @@ export type Message = {
      * Message
      */
     message: string;
+};
+
+/**
+ * MetricsPlaceholder
+ */
+export type MetricsPlaceholder = {
+    /**
+     * Available
+     */
+    available?: boolean;
+    /**
+     * Message
+     */
+    message?: string;
 };
 
 /**
@@ -198,10 +249,7 @@ export type UserCreate = {
      * Is Active
      */
     is_active?: boolean;
-    /**
-     * Is Superuser
-     */
-    is_superuser?: boolean;
+    role?: UserRole;
     /**
      * Full Name
      */
@@ -225,12 +273,9 @@ export type UserPublic = {
      */
     is_active?: boolean;
     /**
-     * Is Superuser
+     * @deprecated Temporary compatibility for the Admin editor; the API now uses role.
      */
     is_superuser?: boolean;
-    /**
-     * Role assigned by the API.
-     */
     role?: UserRole;
     /**
      * Full Name
@@ -245,9 +290,6 @@ export type UserPublic = {
      */
     created_at?: string | null;
 };
-
-/** Roles returned for the authenticated user. */
-export type UserRole = 'admin' | 'manager' | 'member';
 
 /**
  * UserRegister
@@ -268,6 +310,11 @@ export type UserRegister = {
 };
 
 /**
+ * UserRole
+ */
+export type UserRole = 'admin' | 'manager' | 'member';
+
+/**
  * UserUpdate
  */
 export type UserUpdate = {
@@ -279,10 +326,7 @@ export type UserUpdate = {
      * Is Active
      */
     is_active?: boolean | null;
-    /**
-     * Is Superuser
-     */
-    is_superuser?: boolean | null;
+    role?: UserRole | null;
     /**
      * Full Name
      */
@@ -502,9 +546,11 @@ export type usersReadUsersError = usersReadUsersErrors[keyof usersReadUsersError
 
 export type usersReadUsersResponses = {
     /**
+     * Response Users-Read Users
+     *
      * Successful Response
      */
-    200: UsersPublic;
+    200: UsersPublic | ManagerUsersPublic;
 };
 
 export type usersReadUsersResponse = usersReadUsersResponses[keyof usersReadUsersResponses];
@@ -694,9 +740,11 @@ export type usersReadUserByIdError = usersReadUserByIdErrors[keyof usersReadUser
 
 export type usersReadUserByIdResponses = {
     /**
+     * Response Users-Read User By Id
+     *
      * Successful Response
      */
-    200: UserPublic;
+    200: UserPublic | ManagerUserPublic;
 };
 
 export type usersReadUserByIdResponse = usersReadUserByIdResponses[keyof usersReadUserByIdResponses];
@@ -927,6 +975,22 @@ export type itemsUpdateItemResponses = {
 };
 
 export type itemsUpdateItemResponse = itemsUpdateItemResponses[keyof itemsUpdateItemResponses];
+
+export type metricsReadMetricsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/metrics/';
+};
+
+export type metricsReadMetricsResponses = {
+    /**
+     * Successful Response
+     */
+    200: MetricsPlaceholder;
+};
+
+export type metricsReadMetricsResponse = metricsReadMetricsResponses[keyof metricsReadMetricsResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
