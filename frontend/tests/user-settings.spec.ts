@@ -51,6 +51,45 @@ test.describe("Edit user profile", () => {
     ).toBeVisible()
   })
 
+  test("Member can update own profile without changing role or status", async ({
+    page,
+  }) => {
+    const updatedName = "Member Profile Updated"
+    const updatedEmail = randomEmail()
+
+    await page.getByRole("button", { name: "Edit" }).click()
+    await page.getByLabel("Full name").fill(updatedName)
+    await page.getByLabel("Email").fill(updatedEmail)
+    await expect(page.getByLabel("Role")).toHaveCount(0)
+    await expect(page.getByLabel("Is active?")).toHaveCount(0)
+    await page.getByRole("button", { name: "Save" }).click()
+
+    await expect(page.getByText("User updated successfully")).toBeVisible()
+    await expect(
+      page.locator("form").getByText(updatedName, { exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.locator("form").getByText(updatedEmail, { exact: true }),
+    ).toBeVisible()
+
+    const accessToken = await page.evaluate(() =>
+      localStorage.getItem("access_token"),
+    )
+    expect(accessToken).toBeTruthy()
+    const response = await page.request.get(
+      `${process.env.VITE_API_URL}/api/v1/users/me`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    )
+    expect(response.ok()).toBe(true)
+    const profile = await response.json()
+    expect(profile).toMatchObject({
+      email: updatedEmail,
+      full_name: updatedName,
+      role: "member",
+      is_active: true,
+    })
+  })
+
   test("Edit user email with an invalid email shows error", async ({
     page,
   }) => {
