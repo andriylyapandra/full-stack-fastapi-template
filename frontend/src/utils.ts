@@ -13,12 +13,14 @@ export const getAccessErrorKind = (
   if (status === 401) {
     return "unauthenticated"
   }
-  if (status === 403) {
-    return "forbidden"
-  }
-
   const detail = (error.response?.data as { detail?: unknown } | undefined)
     ?.detail
+  if (status === 403) {
+    return detail === "Could not validate credentials"
+      ? "unauthenticated"
+      : "forbidden"
+  }
+
   if (status === 400 && detail === "Inactive user") {
     return "inactive"
   }
