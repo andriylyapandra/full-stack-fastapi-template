@@ -51,14 +51,13 @@ const UserInformation = () => {
   const mutation = useMutation({
     mutationFn: (data: UserUpdateMe) =>
       UsersService.updateUserMe({ body: data }),
-    onSuccess: () => {
+    onSuccess: ({ data: updatedUser }) => {
+      queryClient.setQueryData(["currentUser"], updatedUser)
+      void queryClient.invalidateQueries({ queryKey: ["users"] })
       showSuccessToast("User updated successfully")
       toggleEditMode()
     },
     onError: handleError.bind(showErrorToast),
-    onSettled: () => {
-      queryClient.invalidateQueries()
-    },
   })
 
   const onSubmit = (data: FormData) => {

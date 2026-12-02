@@ -84,11 +84,9 @@ const AddUser = () => {
       showSuccessToast("User created successfully")
       form.reset()
       setIsOpen(false)
+      void queryClient.invalidateQueries({ queryKey: ["users"] })
     },
     onError: handleError.bind(showErrorToast),
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] })
-    },
   })
 
   const onSubmit = (data: FormData) => {

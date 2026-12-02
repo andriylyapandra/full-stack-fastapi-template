@@ -71,6 +71,12 @@ test.describe("Edit user profile", () => {
     await expect(
       page.locator("form").getByText(updatedEmail, { exact: true }),
     ).toBeVisible()
+    await expect(
+      page.getByTestId("user-menu").getByText(updatedName),
+    ).toBeVisible()
+    await expect(
+      page.getByTestId("user-menu").getByText(updatedEmail),
+    ).toBeVisible()
 
     const accessToken = await page.evaluate(() =>
       localStorage.getItem("access_token"),

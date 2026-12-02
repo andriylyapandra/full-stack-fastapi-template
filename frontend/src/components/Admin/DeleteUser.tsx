@@ -40,11 +40,9 @@ const DeleteUser = ({ id, onSuccess }: DeleteUserProps) => {
       showSuccessToast("The user was deleted successfully")
       setIsOpen(false)
       onSuccess()
+      void queryClient.invalidateQueries({ queryKey: ["users"] })
     },
     onError: handleError.bind(showErrorToast),
-    onSettled: () => {
-      queryClient.invalidateQueries()
-    },
   })
 
   const onSubmit = async () => {

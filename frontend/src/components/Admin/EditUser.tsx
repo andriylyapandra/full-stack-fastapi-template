@@ -87,11 +87,9 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
       showSuccessToast("User updated successfully")
       setIsOpen(false)
       onSuccess()
+      void queryClient.invalidateQueries({ queryKey: ["users"] })
     },
     onError: handleError.bind(showErrorToast),
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] })
-    },
   })
 
   const onSubmit = (data: FormData) => {
