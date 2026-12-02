@@ -196,6 +196,8 @@ def test_retrieve_users(
     assert "count" in all_users
     for item in all_users["data"]:
         assert "email" in item
+        assert "password" not in item
+        assert "hashed_password" not in item
 
 
 def test_update_user_me(
