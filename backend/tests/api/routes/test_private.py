@@ -5,9 +5,14 @@ from app.core.config import settings
 from app.models import User
 
 
-def test_create_user(client: TestClient, db: Session) -> None:
+def test_create_user(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+) -> None:
     r = client.post(
         f"{settings.API_V1_STR}/private/users/",
+        headers=superuser_token_headers,
         json={
             "email": "pollo@listo.com",
             "password": "password123",
@@ -24,3 +29,16 @@ def test_create_user(client: TestClient, db: Session) -> None:
     assert user
     assert user.email == "pollo@listo.com"
     assert user.full_name == "Pollo Listo"
+
+
+def test_create_user_requires_admin(client: TestClient) -> None:
+    response = client.post(
+        f"{settings.API_V1_STR}/private/users/",
+        json={
+            "email": "unauthorized@listo.com",
+            "password": "password123",
+            "full_name": "Unauthorized User",
+        },
+    )
+
+    assert response.status_code == 401

@@ -1,5 +1,5 @@
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import col, delete, func, select
@@ -8,18 +8,22 @@ from app import crud
 from app.api.deps import (
     CurrentUser,
     SessionDep,
-    get_current_active_superuser,
+    get_current_admin,
+    get_current_admin_or_manager,
 )
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
 from app.models import (
     Item,
+    ManagerUserPublic,
+    ManagerUsersPublic,
     Message,
     UpdatePassword,
     User,
     UserCreate,
     UserPublic,
     UserRegister,
+    UserRole,
     UsersPublic,
     UserUpdate,
     UserUpdateMe,
@@ -29,12 +33,33 @@ from app.utils import generate_new_account_email, send_email
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.get(
-    "/",
-    dependencies=[Depends(get_current_active_superuser)],
-    response_model=UsersPublic,
-)
-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
+def _active_admins_for_update(session: SessionDep) -> list[User]:
+    """Serialize changes that could remove the last active Admin."""
+    statement = (
+        select(User)
+        .where(User.role == UserRole.ADMIN, User.is_active.is_(True))
+        .order_by(User.id)
+        .with_for_update()
+    )
+    return list(session.exec(statement).all())
+
+
+def _ensure_another_active_admin(session: SessionDep, user: User) -> None:
+    if user.role == UserRole.ADMIN and user.is_active:
+        active_admins = _active_admins_for_update(session)
+        if len(active_admins) <= 1:
+            raise HTTPException(
+                status_code=409, detail="Cannot remove the last active Admin"
+            )
+
+
+@router.get("/", response_model=UsersPublic | ManagerUsersPublic)
+def read_users(
+    session: SessionDep,
+    current_user: Annotated[User, Depends(get_current_admin_or_manager)],
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
     """
     Retrieve users.
     """
@@ -47,13 +72,14 @@ def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
     )
     users = session.exec(statement).all()
 
+    if current_user.role == UserRole.MANAGER:
+        users_public = [ManagerUserPublic.model_validate(user) for user in users]
+        return ManagerUsersPublic(data=users_public, count=count)
     users_public = [UserPublic.model_validate(user) for user in users]
     return UsersPublic(data=users_public, count=count)
 
 
-@router.post(
-    "/", dependencies=[Depends(get_current_active_superuser)], response_model=UserPublic
-)
+@router.post("/", dependencies=[Depends(get_current_admin)], response_model=UserPublic)
 def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
     """
     Create new user.
@@ -134,7 +160,7 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
     """
     Delete own user.
     """
-    if current_user.is_superuser:
+    if current_user.role == UserRole.ADMIN:
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
@@ -159,29 +185,29 @@ def register_user(session: SessionDep, user_in: UserRegister) -> Any:
     return user
 
 
-@router.get("/{user_id}", response_model=UserPublic)
+@router.get("/{user_id}", response_model=UserPublic | ManagerUserPublic)
 def read_user_by_id(
     user_id: uuid.UUID, session: SessionDep, current_user: CurrentUser
-) -> Any:
+) -> UserPublic | ManagerUserPublic:
     """
     Get a specific user by id.
     """
-    user = session.get(User, user_id)
-    if user == current_user:
-        return user
-    if not current_user.is_superuser:
+    if user_id != current_user.id and current_user.role == UserRole.MEMBER:
         raise HTTPException(
             status_code=403,
             detail="The user doesn't have enough privileges",
         )
+    user = session.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
-    return user
+    if user_id != current_user.id and current_user.role == UserRole.MANAGER:
+        return ManagerUserPublic.model_validate(user)
+    return UserPublic.model_validate(user)
 
 
 @router.patch(
     "/{user_id}",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_admin)],
     response_model=UserPublic,
 )
 def update_user(
@@ -189,6 +215,7 @@ def update_user(
     session: SessionDep,
     user_id: uuid.UUID,
     user_in: UserUpdate,
+    current_user: CurrentUser,
 ) -> Any:
     """
     Update a user.
@@ -200,6 +227,29 @@ def update_user(
             status_code=404,
             detail="The user with this id does not exist in the system",
         )
+    update_data = user_in.model_dump(exclude_unset=True)
+    if "role" in update_data and user_in.role is None:
+        raise HTTPException(status_code=422, detail="Role cannot be null")
+    if "is_active" in update_data and user_in.is_active is None:
+        raise HTTPException(status_code=422, detail="Active status cannot be null")
+    if db_user.id == current_user.id and (
+        (user_in.role is not None and user_in.role != db_user.role)
+        or (user_in.is_active is not None and user_in.is_active != db_user.is_active)
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Admins cannot change their own role or active status",
+        )
+    removes_admin = (
+        db_user.role == UserRole.ADMIN
+        and db_user.is_active
+        and (
+            (user_in.role is not None and user_in.role != UserRole.ADMIN)
+            or user_in.is_active is False
+        )
+    )
+    if removes_admin:
+        _ensure_another_active_admin(session, db_user)
     if user_in.email:
         existing_user = crud.get_user_by_email(session=session, email=user_in.email)
         if existing_user and existing_user.id != user_id:
@@ -211,7 +261,7 @@ def update_user(
     return db_user
 
 
-@router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])
+@router.delete("/{user_id}", dependencies=[Depends(get_current_admin)])
 def delete_user(
     session: SessionDep, current_user: CurrentUser, user_id: uuid.UUID
 ) -> Message:
@@ -225,6 +275,7 @@ def delete_user(
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
+    _ensure_another_active_admin(session, user)
     statement = delete(Item).where(col(Item.owner_id) == user_id)
     session.exec(statement)
     session.delete(user)
