@@ -74,6 +74,8 @@ def test_get_existing_user_as_superuser(
     existing_user = crud.get_user_by_email(session=db, email=username)
     assert existing_user
     assert existing_user.email == api_user["email"]
+    assert "password" not in api_user
+    assert "hashed_password" not in api_user
 
 
 def test_get_non_existing_user_as_superuser(
@@ -112,6 +114,8 @@ def test_get_existing_user_current_user(client: TestClient, db: Session) -> None
     existing_user = crud.get_user_by_email(session=db, email=username)
     assert existing_user
     assert existing_user.email == api_user["email"]
+    assert "password" not in api_user
+    assert "hashed_password" not in api_user
 
 
 def test_get_existing_user_permissions_error(

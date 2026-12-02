@@ -45,6 +45,27 @@ def test_manager_reads_users_without_extra_fields(
     }
 
 
+def test_manager_reads_other_profile_without_extra_fields(
+    client: TestClient, db: Session
+) -> None:
+    member, _ = create_user_with_role(db, UserRole.MEMBER)
+    manager, password = create_user_with_role(db, UserRole.MANAGER)
+    headers = user_authentication_headers(
+        client=client, email=manager.email, password=password
+    )
+
+    response = client.get(f"{settings.API_V1_STR}/users/{member.id}", headers=headers)
+
+    assert response.status_code == 200
+    assert set(response.json()) == {
+        "id",
+        "full_name",
+        "email",
+        "role",
+        "is_active",
+    }
+
+
 def test_manager_cannot_change_other_users(client: TestClient, db: Session) -> None:
     target, _ = create_user_with_role(db, UserRole.MEMBER)
     manager, password = create_user_with_role(db, UserRole.MANAGER)
