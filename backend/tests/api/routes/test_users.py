@@ -227,6 +227,42 @@ def test_update_user_me(
     assert user_db.full_name == full_name
 
 
+def test_member_cannot_change_privileged_fields_through_profile_update(
+    client: TestClient, normal_user_token_headers: dict[str, str], db: Session
+) -> None:
+    current_user_response = client.get(
+        f"{settings.API_V1_STR}/users/me", headers=normal_user_token_headers
+    )
+    assert current_user_response.status_code == 200
+    user = db.get(User, uuid.UUID(current_user_response.json()["id"]))
+    assert user is not None
+    original_hashed_password = user.hashed_password
+
+    response = client.patch(
+        f"{settings.API_V1_STR}/users/me",
+        headers=normal_user_token_headers,
+        json={
+            "full_name": "Member Profile Update",
+            "role": "admin",
+            "is_active": False,
+            "password": "attempted-password-change",
+        },
+    )
+
+    assert response.status_code == 200
+    updated_user = response.json()
+    assert updated_user["full_name"] == "Member Profile Update"
+    assert updated_user["role"] == "member"
+    assert updated_user["is_active"] is True
+    assert "password" not in updated_user
+    assert "hashed_password" not in updated_user
+
+    db.refresh(user)
+    assert user.role.value == "member"
+    assert user.is_active is True
+    assert user.hashed_password == original_hashed_password
+
+
 def test_update_password_me(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
