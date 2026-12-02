@@ -87,6 +87,43 @@ def test_metrics_are_available_to_manager_but_not_member(
     )
 
 
+def test_existing_token_uses_current_role_after_role_change(
+    client: TestClient, db: Session
+) -> None:
+    manager, password = create_user_with_role(db, UserRole.MANAGER)
+    headers = user_authentication_headers(
+        client=client, email=manager.email, password=password
+    )
+    metrics_url = f"{settings.API_V1_STR}/metrics/"
+
+    assert client.get(metrics_url, headers=headers).status_code == 200
+
+    db.exec(update(User).where(User.id == manager.id).values(role=UserRole.MEMBER))
+    db.commit()
+
+    assert client.get(metrics_url, headers=headers).status_code == 403
+
+
+def test_existing_token_respects_deactivation_and_reactivation(
+    client: TestClient, db: Session
+) -> None:
+    member, password = create_user_with_role(db, UserRole.MEMBER)
+    headers = user_authentication_headers(
+        client=client, email=member.email, password=password
+    )
+    me_url = f"{settings.API_V1_STR}/users/me"
+
+    assert client.get(me_url, headers=headers).status_code == 200
+
+    db.exec(update(User).where(User.id == member.id).values(is_active=False))
+    db.commit()
+    assert client.get(me_url, headers=headers).status_code == 400
+
+    db.exec(update(User).where(User.id == member.id).values(is_active=True))
+    db.commit()
+    assert client.get(me_url, headers=headers).status_code == 200
+
+
 def test_admin_cannot_change_own_role_or_deactivate_self(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
