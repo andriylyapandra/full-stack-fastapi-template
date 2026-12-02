@@ -42,6 +42,29 @@ Mailpit: <http://localhost:8025>
 
 The frontend development server uses the backend at `http://localhost:8000`, as configured in `frontend/.env`.
 
+## Review Role-Based Access Locally
+
+Start the local development services and prepare the database as described above. The configured `FIRST_SUPERUSER` account is created as an Admin by `scripts/prestart.sh`; use the local `FIRST_SUPERUSER` and `FIRST_SUPERUSER_PASSWORD` values from your development environment to sign in.
+
+In the Admin page, use **Add User** to create two accounts with unique local email addresses and temporary passwords:
+
+1. Create a **Manager** and select **Is active?**.
+2. Create a **Member** and select **Is active?**.
+
+Use a password of at least eight characters. Do not commit these account details or reuse development credentials in a deployed environment.
+
+Sign in as each account and check the following:
+
+| Role | Local checks |
+| --- | --- |
+| Admin | Open Users and Metrics. Add or edit a user and change a user's role or active status. |
+| Manager | Open the read-only Users page and Metrics. Confirm user actions are unavailable and direct navigation to `/admin` returns to the home page. |
+| Member | Open My Profile and update your own name or email. Confirm Metrics is hidden and direct navigation to `/metrics` returns to the home page. |
+
+The API enforces the same restrictions: Managers cannot change user roles or active status, and Members cannot read another user's profile or access Metrics. After review, use the Admin account to deactivate or delete the temporary accounts.
+
+The tracked `.env` file is for local development only. Use separate generated secrets for deployment, as described in the [Docker Compose deployment guide](./deployment-docker-compose.md).
+
 ### Frontend Served by FastAPI
 
 Build the frontend from the `frontend` directory:
