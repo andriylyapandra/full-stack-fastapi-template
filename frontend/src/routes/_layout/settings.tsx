@@ -25,9 +25,12 @@ export const Route = createFileRoute("/_layout/settings")({
 
 function UserSettings() {
   const { user: currentUser } = useAuth()
-  const finalTabs = currentUser?.is_superuser
-    ? tabsConfig.slice(0, 3)
-    : tabsConfig
+  const finalTabs = tabsConfig.filter(
+    (tab) =>
+      tab.value !== "danger-zone" ||
+      currentUser?.role === "member" ||
+      currentUser?.role === "manager",
+  )
 
   if (!currentUser) {
     return null
