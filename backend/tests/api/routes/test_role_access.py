@@ -82,6 +82,30 @@ def test_manager_cannot_change_other_users(client: TestClient, db: Session) -> N
     assert response.status_code == 403
 
 
+def test_admin_can_change_user_role_and_existing_access_updates(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    db: Session,
+) -> None:
+    member, password = create_user_with_role(db, UserRole.MEMBER)
+    member_headers = user_authentication_headers(
+        client=client, email=member.email, password=password
+    )
+    metrics_url = f"{settings.API_V1_STR}/metrics/"
+
+    assert client.get(metrics_url, headers=member_headers).status_code == 403
+
+    response = client.patch(
+        f"{settings.API_V1_STR}/users/{member.id}",
+        headers=superuser_token_headers,
+        json={"role": "manager"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["role"] == "manager"
+    assert client.get(metrics_url, headers=member_headers).status_code == 200
+
+
 def test_metrics_are_available_to_manager_but_not_member(
     client: TestClient, db: Session
 ) -> None:
