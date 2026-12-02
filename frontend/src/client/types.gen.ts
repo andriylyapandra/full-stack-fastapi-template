@@ -229,6 +229,10 @@ export type UserPublic = {
      */
     is_superuser?: boolean;
     /**
+     * Role assigned by the API.
+     */
+    role?: UserRole;
+    /**
      * Full Name
      */
     full_name?: string | null;
@@ -241,6 +245,9 @@ export type UserPublic = {
      */
     created_at?: string | null;
 };
+
+/** Roles returned for the authenticated user. */
+export type UserRole = 'admin' | 'manager' | 'member';
 
 /**
  * UserRegister
