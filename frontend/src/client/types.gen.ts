@@ -272,10 +272,6 @@ export type UserPublic = {
      * Is Active
      */
     is_active?: boolean;
-    /**
-     * @deprecated Temporary compatibility for the Admin editor; the API now uses role.
-     */
-    is_superuser?: boolean;
     role?: UserRole;
     /**
      * Full Name

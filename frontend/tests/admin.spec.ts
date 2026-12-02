@@ -40,9 +40,10 @@ test.describe("Admin user management", () => {
 
     const userRow = page.getByRole("row").filter({ hasText: email })
     await expect(userRow).toBeVisible()
+    await expect(userRow.getByText("Member")).toBeVisible()
   })
 
-  test("Create a superuser", async ({ page }) => {
+  test("Create a Manager and set the active status", async ({ page }) => {
     await page.goto("/admin")
 
     const email = randomEmail()
@@ -53,7 +54,8 @@ test.describe("Admin user management", () => {
     await page.getByPlaceholder("Email").fill(email)
     await page.getByPlaceholder("Password").first().fill(password)
     await page.getByPlaceholder("Password").last().fill(password)
-    await page.getByLabel("Is superuser?").check()
+    await page.getByRole("combobox", { name: "Role" }).click()
+    await page.getByRole("option", { name: "Manager" }).click()
     await page.getByLabel("Is active?").check()
 
     await page.getByRole("button", { name: "Save" }).click()
@@ -63,7 +65,8 @@ test.describe("Admin user management", () => {
     await expect(page.getByRole("dialog")).not.toBeVisible()
 
     const userRow = page.getByRole("row").filter({ hasText: email })
-    await expect(userRow.getByText("Superuser")).toBeVisible()
+    await expect(userRow.getByText("Manager")).toBeVisible()
+    await expect(userRow.getByText("Active")).toBeVisible()
   })
 
   test("Edit a user successfully", async ({ page }) => {
@@ -90,10 +93,15 @@ test.describe("Admin user management", () => {
     await page.getByRole("menuitem", { name: "Edit User" }).click()
 
     await page.getByPlaceholder("Full name").fill(updatedName)
+    await page.getByRole("combobox", { name: "Role" }).click()
+    await page.getByRole("option", { name: "Admin" }).click()
+    await page.getByLabel("Is active?").uncheck()
     await page.getByRole("button", { name: "Save" }).click()
 
     await expect(page.getByText("User updated successfully")).toBeVisible()
-    await expect(page.getByText(updatedName)).toBeVisible()
+    await expect(userRow).toContainText(updatedName)
+    await expect(userRow.getByText("Admin")).toBeVisible()
+    await expect(userRow.getByText("Inactive")).toBeVisible()
   })
 
   test("Delete a user successfully", async ({ page }) => {
@@ -268,6 +276,10 @@ test.describe("Admin page access control", () => {
     await page.goto("/admin")
 
     await expect(page.getByRole("heading", { name: "Users" })).toBeVisible()
+    const currentAdminRow = page
+      .getByRole("row")
+      .filter({ hasText: firstSuperuser })
+    await expect(currentAdminRow.getByRole("button")).toHaveCount(0)
     await page.goto("/users")
     await expect(page.getByRole("heading", { name: "Users" })).toBeVisible()
   })
