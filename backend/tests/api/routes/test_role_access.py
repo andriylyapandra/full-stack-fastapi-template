@@ -70,6 +70,24 @@ def test_manager_reads_other_profile_without_extra_fields(
     }
 
 
+def test_member_cannot_read_other_profile(client: TestClient, db: Session) -> None:
+    other_member, _ = create_user_with_role(db, UserRole.MEMBER)
+    member, password = create_user_with_role(db, UserRole.MEMBER)
+    headers = user_authentication_headers(
+        client=client, email=member.email, password=password
+    )
+
+    response = client.get(
+        f"{settings.API_V1_STR}/users/{other_member.id}", headers=headers
+    )
+
+    assert response.status_code == 403
+    assert (
+        client.get(f"{settings.API_V1_STR}/users/me", headers=headers).status_code
+        == 200
+    )
+
+
 def test_manager_cannot_change_other_users(client: TestClient, db: Session) -> None:
     target, _ = create_user_with_role(db, UserRole.MEMBER)
     manager, password = create_user_with_role(db, UserRole.MANAGER)
