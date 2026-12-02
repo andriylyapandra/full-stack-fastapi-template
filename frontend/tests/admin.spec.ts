@@ -55,6 +55,7 @@ test.describe("Admin user management", () => {
     await page.getByPlaceholder("Full name").fill(fullName)
     await page.getByPlaceholder("Password").first().fill(password)
     await page.getByPlaceholder("Password").last().fill(password)
+    await page.getByLabel("Is active?").check()
 
     await page.getByRole("button", { name: "Save" }).click()
 
@@ -65,6 +66,7 @@ test.describe("Admin user management", () => {
     const userRow = page.getByRole("row").filter({ hasText: email })
     await expect(userRow).toBeVisible()
     await expect(userRow.getByText("Member")).toBeVisible()
+    await expect(userRow.getByText("Active")).toBeVisible()
   })
 
   test("Create a Manager and set the active status", async ({ page }) => {
