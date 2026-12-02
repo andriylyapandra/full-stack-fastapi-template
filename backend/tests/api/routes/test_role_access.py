@@ -80,6 +80,28 @@ def test_manager_cannot_change_other_users(client: TestClient, db: Session) -> N
     )
 
     assert response.status_code == 403
+    db.refresh(target)
+    assert target.role == UserRole.MEMBER
+
+
+def test_manager_cannot_change_other_user_active_status(
+    client: TestClient, db: Session
+) -> None:
+    target, _ = create_user_with_role(db, UserRole.MEMBER)
+    manager, password = create_user_with_role(db, UserRole.MANAGER)
+    headers = user_authentication_headers(
+        client=client, email=manager.email, password=password
+    )
+
+    response = client.patch(
+        f"{settings.API_V1_STR}/users/{target.id}",
+        headers=headers,
+        json={"is_active": False},
+    )
+
+    assert response.status_code == 403
+    db.refresh(target)
+    assert target.is_active is True
 
 
 def test_admin_can_change_user_role_and_existing_access_updates(
