@@ -80,6 +80,7 @@ def test_manager_cannot_change_other_users(client: TestClient, db: Session) -> N
     )
 
     assert response.status_code == 403
+
     db.refresh(target)
     assert target.role == UserRole.MEMBER
 
@@ -236,6 +237,17 @@ def test_admin_cannot_change_own_role_or_deactivate_self(
     )
 
     assert response.status_code == 403
+
+    response = client.patch(
+        f"{settings.API_V1_STR}/users/{admin.id}",
+        headers=superuser_token_headers,
+        json={"is_active": False},
+    )
+
+    assert response.status_code == 403
+    db.refresh(admin)
+    assert admin.role == UserRole.ADMIN
+    assert admin.is_active is True
 
 
 def test_admin_guard_rejects_removing_last_active_admin(db: Session) -> None:
