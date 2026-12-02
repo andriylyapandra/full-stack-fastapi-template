@@ -17,6 +17,30 @@ test("Add User button is visible", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Add User" })).toBeVisible()
 })
 
+test("Forbidden users-list API response redirects to the home page", async ({
+  page,
+}) => {
+  let forbiddenListRequest = false
+  await page.route(/\/api\/v1\/users\/(?:\?.*)?$/, async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname === "/api/v1/users/") {
+      forbiddenListRequest = true
+      await route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Not enough permissions" }),
+      })
+      return
+    }
+    await route.continue()
+  })
+
+  await page.goto("/admin")
+
+  await expect.poll(() => forbiddenListRequest).toBe(true)
+  await expect(page).toHaveURL(/\/$/)
+})
+
 test.describe("Admin user management", () => {
   test("Create a new user successfully", async ({ page }) => {
     await page.goto("/admin")
