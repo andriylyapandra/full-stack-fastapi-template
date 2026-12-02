@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
-import { createUser } from "./utils/privateApi"
+import { createManager, createUser } from "./utils/privateApi"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser } from "./utils/user"
 
@@ -182,12 +182,16 @@ test.describe("Admin user management", () => {
 test.describe("Admin page access control", () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  test("Non-superuser cannot access admin page", async ({ page }) => {
+  test("Member cannot access the Admin page by direct URL", async ({
+    page,
+  }) => {
     const email = randomEmail()
     const password = randomPassword()
 
     await createUser({ email, password })
     await logInUser(page, email, password)
+
+    await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0)
 
     await page.goto("/admin")
 
@@ -195,7 +199,23 @@ test.describe("Admin page access control", () => {
     await expect(page).not.toHaveURL(/\/admin/)
   })
 
-  test("Superuser can access admin page", async ({ page }) => {
+  test("Manager cannot access the Admin page by direct URL", async ({
+    page,
+  }) => {
+    const email = randomEmail()
+    const password = randomPassword()
+
+    await createManager({ email, password })
+    await logInUser(page, email, password)
+
+    await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0)
+    await page.goto("/admin")
+
+    await expect(page.getByRole("heading", { name: "Users" })).not.toBeVisible()
+    await expect(page).not.toHaveURL(/\/admin/)
+  })
+
+  test("Admin can access the Admin page", async ({ page }) => {
     await logInUser(page, firstSuperuser, firstSuperuserPassword)
 
     await page.goto("/admin")
