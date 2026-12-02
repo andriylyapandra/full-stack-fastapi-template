@@ -70,3 +70,24 @@ export const createManager = async ({
 
   return response.json()
 }
+
+export const setUserActive = async (userId: string, isActive: boolean) => {
+  const accessToken = await getAdminAccessToken()
+  const response = await fetch(
+    `${process.env.VITE_API_URL}/api/v1/users/${userId}`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ is_active: isActive }),
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error(`Failed to update user status: ${response.status}`)
+  }
+
+  return response.json()
+}

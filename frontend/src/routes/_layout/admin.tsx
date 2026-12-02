@@ -8,6 +8,7 @@ import { columns, type UserTableData } from "@/components/Admin/columns"
 import { DataTable } from "@/components/Common/DataTable"
 import PendingUsers from "@/components/Pending/PendingUsers"
 import useAuth from "@/hooks/useAuth"
+import { getAccessErrorKind } from "@/utils"
 
 function getUsersQueryOptions() {
   return {
@@ -20,11 +21,21 @@ function getUsersQueryOptions() {
 export const Route = createFileRoute("/_layout/admin")({
   component: Admin,
   beforeLoad: async () => {
-    const { data: user } = await UsersService.readUserMe()
-    if (user.role !== "admin") {
-      throw redirect({
-        to: "/",
-      })
+    try {
+      const { data: user } = await UsersService.readUserMe()
+      if (user.role !== "admin") {
+        throw redirect({ to: "/" })
+      }
+    } catch (error) {
+      const accessError = getAccessErrorKind(error)
+      if (accessError === "unauthenticated" || accessError === "inactive") {
+        localStorage.removeItem("access_token")
+        throw redirect({ to: "/login" })
+      }
+      if (accessError === "forbidden") {
+        throw redirect({ to: "/" })
+      }
+      throw error
     }
   },
   head: () => ({

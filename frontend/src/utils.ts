@@ -1,5 +1,31 @@
 import { AxiosError } from "axios"
 
+export type AccessErrorKind = "unauthenticated" | "forbidden" | "inactive"
+
+export const getAccessErrorKind = (
+  error: unknown,
+): AccessErrorKind | undefined => {
+  if (!(error instanceof AxiosError)) {
+    return undefined
+  }
+
+  const status = error.response?.status
+  if (status === 401) {
+    return "unauthenticated"
+  }
+  if (status === 403) {
+    return "forbidden"
+  }
+
+  const detail = (error.response?.data as { detail?: unknown } | undefined)
+    ?.detail
+  if (status === 400 && detail === "Inactive user") {
+    return "inactive"
+  }
+
+  return undefined
+}
+
 function extractErrorMessage(err: Error): string {
   if (err instanceof AxiosError) {
     const errDetail = (err.response?.data as any)?.detail

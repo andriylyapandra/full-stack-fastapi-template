@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
-import { createManager, createUser } from "./utils/privateApi"
+import { createManager, createUser, setUserActive } from "./utils/privateApi"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser } from "./utils/user"
 
@@ -182,6 +182,15 @@ test.describe("Admin user management", () => {
 test.describe("Admin page access control", () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
+  test("Unauthenticated direct navigation redirects to login", async ({
+    page,
+  }) => {
+    await page.goto("/admin")
+
+    await expect(page).toHaveURL(/\/login/)
+    await expect(page.getByTestId("email-input")).toBeVisible()
+  })
+
   test("Member cannot access the Admin page by direct URL", async ({
     page,
   }) => {
@@ -213,6 +222,23 @@ test.describe("Admin page access control", () => {
 
     await expect(page.getByRole("heading", { name: "Users" })).not.toBeVisible()
     await expect(page).not.toHaveURL(/\/admin/)
+  })
+
+  test("Inactive user is sent to login on direct navigation", async ({
+    page,
+  }) => {
+    const password = randomPassword()
+    const user = await createUser({ email: randomEmail(), password })
+
+    await logInUser(page, user.email, password)
+    await setUserActive(user.id, false)
+    await page.goto("/admin")
+
+    await expect(page).toHaveURL(/\/login/)
+    await expect(page.getByTestId("email-input")).toBeVisible()
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("access_token")))
+      .toBeNull()
   })
 
   test("Admin can access the Admin page", async ({ page }) => {
