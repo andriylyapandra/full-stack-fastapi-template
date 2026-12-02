@@ -263,6 +263,27 @@ def test_metrics_are_available_to_manager_but_not_member(
     )
 
 
+def test_metrics_returns_the_approved_placeholder(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+) -> None:
+    response = client.get(
+        f"{settings.API_V1_STR}/metrics/", headers=superuser_token_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "available": False,
+        "message": "Metrics are not implemented yet.",
+    }
+
+
+def test_metrics_requires_authentication(client: TestClient) -> None:
+    response = client.get(f"{settings.API_V1_STR}/metrics/")
+
+    assert response.status_code == 401
+
+
 def test_existing_token_uses_current_role_after_role_change(
     client: TestClient, db: Session
 ) -> None:
