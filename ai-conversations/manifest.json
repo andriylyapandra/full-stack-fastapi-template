@@ -1,94 +1,94 @@
 {
   "title": "Available raw AI conversation messages (incomplete export)",
-  "generatedAt": "2026-12-02T22:54:19Z",
+  "generatedAtUtc": "2026-12-02 22:58:26 UTC",
   "format": "JSON Lines; each record preserves a source userMessage, agentMessage, collabAgentToolCall, or subAgentActivity item verbatim under item, with source thread/turn metadata.",
-  "recordCount": 258,
+  "recordCount": 262,
   "sourceThreadCount": 16,
   "rootThreads": [
     {
       "threadId": "01a23666-52b3-7402-9431-e9be22afef67",
       "title": "Продовжити аналіз шаблону",
-      "messageAndActivityRecords": 189
+      "records": 193
     },
     {
       "threadId": "01a236d3-aee2-73a2-9580-812c545f06f9",
       "title": "Додай .gitignore до проєкту",
-      "messageAndActivityRecords": 4
+      "records": 4
     },
     {
       "threadId": "01a2363f-69b7-7f73-b142-98bac6158890",
       "title": "Сплануй структуру агентів",
-      "messageAndActivityRecords": 24
-    },
-    {
-      "threadId": "01a235f6-efae-7033-8a09-8232e6b00e6b",
-      "title": "plan and go",
-      "messageAndActivityRecords": 11
+      "records": 24
     },
     {
       "threadId": "01a23603-97a4-72b3-8d31-57c625282c8e",
       "title": "Переклади README українською",
-      "messageAndActivityRecords": 6
+      "records": 6
+    },
+    {
+      "threadId": "01a235f6-efae-7033-8a09-8232e6b00e6b",
+      "title": "plan and go",
+      "records": 11
     },
     {
       "threadId": "01a235fe-bda5-7090-83d8-703aa6a3283f",
       "title": "Дай команду для клонування репозиторію",
-      "messageAndActivityRecords": 4
+      "records": 4
     }
   ],
   "delegatedAgentThreads": [
     {
       "threadId": "01a2389a-337d-7400-928d-9110b94cf370",
       "agentPath": "/root/validation_concurrency_review",
-      "availableRawRecords": 1
+      "records": 1
     },
     {
       "threadId": "01a23891-4873-74a1-8cbf-fe35bce06d5e",
       "agentPath": "/root/manager_policy_review",
-      "availableRawRecords": 2
+      "records": 2
     },
     {
       "threadId": "01a23895-3d84-7b90-bd0c-d8b540bde9a4",
       "agentPath": "/root/admin_self_guard_review",
-      "availableRawRecords": 1
+      "records": 1
     },
     {
       "threadId": "01a2388c-714a-7191-8efc-341b1aadaa30",
       "agentPath": "/root/admin_role_review",
-      "availableRawRecords": 2
+      "records": 2
     },
     {
       "threadId": "01a2388e-e424-75f2-9ea6-50b3c9b5dbbe",
       "agentPath": "/root/active_status_review",
-      "availableRawRecords": 1
+      "records": 1
     },
     {
       "threadId": "01a23881-f642-74e1-ad88-76daf9345277",
       "agentPath": "/root/profile_access_review",
-      "availableRawRecords": 1
+      "records": 1
     },
     {
       "threadId": "01a23877-4402-7272-807b-2224603de5d8",
       "agentPath": "/root/auth_session_review",
-      "availableRawRecords": 2
+      "records": 2
     },
     {
       "threadId": "01a236c4-4cd8-7e01-9d83-377cd398e6ad",
       "agentPath": "/root/backend_impl",
-      "availableRawRecords": 6
+      "records": 6
     },
     {
       "threadId": "01a236cc-6f5c-7080-a9af-b15902b0e146",
       "agentPath": "/root/backend_test_review",
-      "availableRawRecords": 3
+      "records": 3
     },
     {
       "threadId": "01a236bd-85ef-7e62-8295-e36043e37400",
       "agentPath": "/root/migration_review",
-      "availableRawRecords": 1
+      "records": 1
     }
   ],
-  "coverage": "Paginated every available turn/item page for the six task-related Codex conversations and ten linked delegated-agent threads. Preserved all accessible user/assistant messages and the parent-child activity records. No message item exceeded the configured 20,000-character cap.",
-  "completeness": "INCOMPLETE: the ten delegated agent threads expose agent responses but not their original delegated prompts. Parent history exposes only agent IDs/paths and wait events, not the initial prompt payloads. This artifact does not satisfy README_uk.md 5.1.3 or 5.2–5.3.",
-  "secretScan": "Scanned every included item for common JWT/API key/PEM/credential-assignment patterns; none matched. No redactions applied. The scan does not cover the missing delegated prompts."
+  "coverage": "Paginated all turns and item pages for the six identified task-related Codex conversations and all ten linked delegated-agent threads. Includes retrievable original user/assistant message items and parent-child activity records. No message exceeded the configured 20,000-character cap.",
+  "completeness": "INCOMPLETE: delegated-agent threads expose agent responses but not their original prompts; parent history exposes IDs/paths and wait events but not prompt payloads. This does not satisfy README_uk.md 5.1.3 or 5.2–5.3.",
+  "secretScan": "Scanned included items for JWT/API-key/PEM/credential-assignment patterns; no matches, no redactions. Missing prompts were not scanned."
 }
