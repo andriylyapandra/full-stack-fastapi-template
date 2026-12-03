@@ -59,6 +59,43 @@
 
 Click the **Use this template** button at the top of this page to create a new repository.
 
+## Role-Based Access Control
+
+This project adds three application roles:
+
+- **Admin** can manage users and their roles and active status, view all items, and access Metrics.
+- **Manager** can view the user list and Metrics, but cannot change users' roles or active status. Managers can access only their own items.
+- **Member** can manage their own profile and items, but cannot view other users' data or access Metrics.
+
+### Run and Review Locally
+
+Start PostgreSQL and Mailpit, then prepare the backend database and start the API:
+
+```bash
+docker compose up -d db mailpit
+cd backend
+uv sync
+uv run bash scripts/prestart.sh
+uv run fastapi dev
+```
+
+In a second terminal at the repository root, start the frontend:
+
+```bash
+bun install
+bun run dev
+```
+
+Open <http://localhost:5173> and sign in with the `FIRST_SUPERUSER` and `FIRST_SUPERUSER_PASSWORD` values from `.env`. The prestart script creates this account as an Admin. In **Admin**, create active Manager and Member accounts with unique email addresses and passwords of at least eight characters, then sign in as each role and verify:
+
+| Role | Review |
+| --- | --- |
+| Admin | Open Users and Metrics; create users and change their role or active status. |
+| Manager | View Users and Metrics; confirm user role/status controls are unavailable and `/admin` redirects home. |
+| Member | Update your own profile and use your own items; confirm Metrics is hidden, `/metrics` redirects home, and other users' profiles are inaccessible. |
+
+See [development.md](./development.md) for the full local development and role-review instructions.
+
 ## Backend Development
 
 Backend docs: [backend/README.md](./backend/README.md).
